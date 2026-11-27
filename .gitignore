@@ -1,0 +1,23 @@
+# Секреты: ключи API не должны попасть ни в один коммит
+.env
+.env.*
+!.env.example
+
+# Окружение uv и кэш Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Jupyter, IDE, macOS
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+
+# Раздатка курса (только в корне проекта)
+/*.pdf
+/*.png
+/check/
+
+# calls.jsonl и uv.lock НЕ игнорировать: они входят в сдачу
