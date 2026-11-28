@@ -36,7 +36,7 @@
   `data/sources.json`; без такого источника фильм не берётся. Ответы сохраняются в `data/raw/`
   (в `.gitignore`). В `User-Agent` запросов нет личных данных.
 - **Каталог:** 45–50 фильмов, из них около 10 казахстанских; id строковые (`f-001`, `kz-01`).
-  Пять примеров из `films_kz_example.json` пересобираются из Wikidata; расхождения с примером
+  Пять примеров из [учебного каталога](../course/films_kz_example.json) пересобираются из Wikidata; расхождения с примером
   записываются в README, в каталог идут значения источника.
 - **Ошибки вне таблицы SPECS:** `ContentFilterFinishReasonError` → `refusal`; пустой `parsed` без
   отказа → `invalid`; таймаут → `no_connection`.
@@ -114,7 +114,7 @@
   запуск через `--model qwen3.5:4b` без ключа API. (C-33)
 - [ ] Проверить, помещается ли промпт в контекст: на этом компьютере по умолчанию 4096 токенов. Сравнить
   `prompt_tokens` с замером этапа 3; при необходимости `OLLAMA_CONTEXT_LENGTH=16384 ollama serve`.
-- [ ] Пройти `cd check && python3 -I kino_check.py .. --live` (V00–V05).
+- [ ] Пройти `python3 -I course/check/kino_check.py . --live` из корня проекта (V00–V05).
 - [ ] Дописать в README команды запуска, настройку контекста и результаты.
 
 *Готово:* V00–V05 пройдены.
@@ -138,7 +138,7 @@ uv run kino.py "фильм как Интерстеллар, но не про к�
 uv run check.py --model gpt-6-luna --runs 3
 uv run check.py --model <вторая модель> --runs 3
 uv run show.py
-cd check && python3 -I kino_check.py ..
+python3 -I course/check/kino_check.py .
 ```
 
 Ожидается: все коды S и R пройдены; живой прогон V не запускается; Epic и Legendary в отчёте «не найден в проекте»; три случайных

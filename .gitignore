@@ -15,10 +15,10 @@ __pycache__/
 .idea/
 .DS_Store
 
-# Раздатка курса (только в корне проекта)
-/*.pdf
-/*.png
-/check/
+# Локальная раздатка курса
+/course/*.pdf
+/course/*.png
+/course/check/
 
 # calls.jsonl и uv.lock НЕ игнорировать: они входят в сдачу
 
