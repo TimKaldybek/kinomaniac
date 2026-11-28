@@ -54,18 +54,29 @@ def completion(parsed=None, refusal=None):
 
 
 class Stub:
-    """Возвращает заданный ответ или бросает заданную ошибку."""
+    """Отвечает на оба вызова: разбор фильтров и выбор. Ответ или ошибка задаются."""
 
-    def __init__(self, result):
+    def __init__(self, result=None, filters=None):
         self.result = result
+        self.filters = filters or {}  # словарь полей Filters, исключение или готовый ответ
         self.calls = []
         self.chat = SimpleNamespace(completions=SimpleNamespace(parse=self.parse))
 
     def parse(self, **kwargs):
         self.calls.append(kwargs)
-        if isinstance(self.result, Exception):
-            raise self.result
-        return self.result
+        schema = kwargs["response_format"]
+        if schema is kino.Choice:
+            answer_ = self.result
+        elif isinstance(self.filters, dict):
+            answer_ = completion(schema.model_validate(self.filters))
+        else:
+            answer_ = self.filters
+        if isinstance(answer_, Exception):
+            raise answer_
+        return answer_
+
+    def choice_calls(self):
+        return [c for c in self.calls if c["response_format"] is kino.Choice]
 
 
 @pytest.fixture(autouse=True)
@@ -179,7 +190,7 @@ def test_call_sends_tagged_catalog_and_query():
     client = Stub(completion(answer("t-1")))
     kino.pick(client, "some-model", QUERY, FILMS)
 
-    sent = client.calls[0]
+    sent = client.choice_calls()[0]
     system, user = (m["content"] for m in sent["messages"])
     assert sent["model"] == "some-model"
     assert sent["response_format"] is kino.Choice
@@ -200,8 +211,9 @@ def test_instructions_contain_no_real_titles():
 def test_unknown_model_gets_no_extra_parameters():
     client = Stub(completion(answer("t-1")))
     kino.pick(client, "some-model", QUERY, FILMS)
-    assert "reasoning_effort" not in client.calls[0]
-    assert "prompt_cache_options" not in client.calls[0]
+    for sent in client.calls:
+        assert "reasoning_effort" not in sent
+        assert "prompt_cache_options" not in sent
     assert "usd" not in rows()[-1]
 
 
@@ -209,7 +221,7 @@ def test_cache_breakpoint_stands_between_catalog_and_query():
     client = Stub(completion(answer("t-1")))
     kino.pick(client, "gpt-6-luna", QUERY, FILMS)
 
-    sent = client.calls[0]
+    sent = client.choice_calls()[0]
     catalog, query = sent["messages"][1]["content"]
     assert catalog["text"].startswith("<каталог>")
     assert catalog["prompt_cache_breakpoint"] == {"mode": "explicit"}
@@ -222,8 +234,9 @@ def test_model_without_breakpoints_gets_plain_text():
     client = Stub(completion(answer("t-1")))
     kino.pick(client, "gpt-5.4-nano", QUERY, FILMS)
 
-    assert isinstance(client.calls[0]["messages"][1]["content"], str)
-    assert "prompt_cache_options" not in client.calls[0]
+    sent = client.choice_calls()[0]
+    assert isinstance(sent["messages"][1]["content"], str)
+    assert "prompt_cache_options" not in sent
 
 
 # ---------- цена ----------
@@ -251,18 +264,123 @@ def test_price_depends_on_cache(details, tokens):
 
 # ---------- журнал ----------
 
-def test_journal_row_has_request_usage_and_price():
+def test_journal_has_two_rows_per_request_with_usage_and_price():
     run(completion(answer("t-1")))
     run(completion(answer(status="no_match")))
 
-    first, second = rows()
-    assert first["model"] == MODEL
-    assert first["outcome"] == "ok"
-    assert f"<запрос>{QUERY}</запрос>" in first["request"]
-    assert "t-5" in first["request"]
-    assert FILMS[0]["description"] not in first["request"]
-    assert first["usage"]["prompt_tokens"] == 1000
+    first, second, third, fourth = rows()
+    assert [r["step"] for r in rows()] == ["filters", "choice"] * 2
+    assert first["request_id"] == second["request_id"] != third["request_id"]
+    assert third["request_id"] == fourth["request_id"]
     price = kino.MODELS[MODEL].price
-    assert first["usd"] == pytest.approx((1000 * price.input + 100 * price.output) / 1e6)
-    assert first["request_id"] != second["request_id"]
-    assert {"time", "seconds"} <= set(first)
+    for row in (first, second):
+        assert row["model"] == MODEL
+        assert row["outcome"] == "ok"
+        assert f"<запрос>{QUERY}</запрос>" in row["request"]
+        assert row["usage"]["prompt_tokens"] == 1000
+        assert row["usd"] == pytest.approx((1000 * price.input + 100 * price.output) / 1e6)
+        assert {"time", "seconds"} <= set(row)
+    assert "t-5" in second["request"]
+    assert FILMS[0]["description"] not in second["request"]
+
+
+# ---------- фильтры (Rare) ----------
+
+MIXED = [
+    {**film("short", "Короткий"), "minutes": 80, "year": 1999,
+     "genres": ["драма"], "languages": ["казахский"]},
+    {**film("long", "Длинный"), "minutes": 150, "year": 2015,
+     "genres": ["драма", "комедия"], "languages": ["русский", "английский"]},
+    {**film("mid", "Средний"), "minutes": 90, "year": 2010,
+     "genres": ["комедия"], "languages": ["русский"]},
+]
+
+
+def test_filters_have_defaults_and_use_catalog_words():
+    assert all(value is None for value in kino.Filters().model_dump().values())
+    schema = kino.filters_schema(MIXED)
+    assert schema.model_validate({"languages": ["казахский"], "must_genres": ["драма"]})
+    for wrong in ({"languages": ["kazakh"]}, {"exclude_genres": ["ужасы"]}):
+        with pytest.raises(ValueError):
+            schema.model_validate(wrong)
+
+
+@pytest.mark.parametrize(
+    "conditions, expected",
+    [
+        ({}, ["short", "long", "mid"]),
+        ({"languages": [], "must_genres": [], "exclude_genres": []}, ["short", "long", "mid"]),
+        ({"max_minutes": 90}, ["short", "mid"]),
+        ({"year_from": 2010}, ["long", "mid"]),
+        ({"year_to": 2010}, ["short", "mid"]),
+        ({"languages": ["казахский", "английский"]}, ["short", "long"]),
+        ({"must_genres": ["драма", "комедия"]}, ["long"]),
+        ({"exclude_genres": ["комедия"]}, ["short"]),
+        ({"max_minutes": 100, "exclude_genres": ["драма"]}, ["mid"]),
+    ],
+    ids=["none", "empty_lists", "minutes", "year_from", "year_to", "any_language",
+         "all_genres", "excluded", "combined"],
+)
+def test_code_selects_films(conditions, expected):
+    filters = kino.Filters.model_validate(conditions)
+    assert [f["id"] for f in MIXED if not kino.violations(f, filters)] == expected
+
+
+def test_choice_prompt_contains_only_selected_films():
+    client = Stub(completion(answer("short")), filters={"max_minutes": 90})
+    assert kino.pick(client, MODEL, QUERY, MIXED) == ("ok", ["short"])
+
+    prompt = str(client.choice_calls()[0]["messages"][1]["content"])
+    assert "Короткий" in prompt and "Средний" in prompt
+    assert "Длинный" not in prompt
+    assert rows()[0]["filters"] == {"max_minutes": 90}
+    assert "long" not in rows()[1]["request"]
+
+
+def test_filter_call_sends_catalog_words_but_no_films():
+    client = Stub(completion(answer("short")))
+    kino.pick(client, MODEL, QUERY, MIXED)
+
+    system, user = (m["content"] for m in client.calls[0]["messages"])
+    assert "данные" in system
+    text = "\n".join(block["text"] for block in user)
+    assert "казахский" in text and "комедия" in text
+    assert f"<запрос>{QUERY}</запрос>" in text
+    assert "Короткий" not in text
+
+
+def test_chosen_film_that_breaks_filters_is_not_shown(capsys):
+    client = Stub(completion(answer("short", "long")), filters={"max_minutes": 90})
+    assert kino.pick(client, MODEL, QUERY, MIXED) == ("invalid", [])
+
+    assert "Длинный" not in capsys.readouterr().out
+    assert rows()[-1]["violations"] == [{"film_id": "long", "fields": ["max_minutes"]}]
+    assert "rejected" not in rows()[-1]
+
+
+def test_nothing_selected_means_no_second_call():
+    client = Stub(filters={"max_minutes": 10})
+    assert kino.pick(client, MODEL, QUERY, MIXED) == ("no_match", [])
+
+    assert len(client.calls) == 1
+    last = rows()[-1]
+    assert (last["step"], last["outcome"], last["called"]) == ("choice", "no_match", False)
+    assert "usage" not in last
+
+
+@pytest.mark.parametrize(
+    "failure, outcome",
+    [
+        (openai.APIConnectionError(request=REQUEST), "no_connection"),
+        (status_error(503), "error_503"),
+        (completion(refusal="Не могу."), "refusal"),
+        (completion(), "invalid"),
+    ],
+    ids=["connection", "503", "refusal", "empty"],
+)
+def test_failed_filter_call_stops_the_request(failure, outcome):
+    client = Stub(completion(answer("t-1")), filters=failure)
+    assert kino.pick(client, MODEL, QUERY, FILMS) == (outcome, [])
+
+    assert len(client.calls) == 1
+    assert [(r["step"], r["outcome"]) for r in rows()] == [("filters", outcome)]
