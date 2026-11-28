@@ -1,0 +1,31 @@
+SELECT DISTINCT ?film ?field ?value ?label ?unit WHERE {
+  hint:Query hint:optimizer "None".
+  VALUES ?film { __FILMS__ }
+  {
+    ?film rdfs:label ?value.
+    FILTER(LANG(?value) IN ("ru", "kk"))
+    BIND(IF(LANG(?value) = "kk", "title_kk", "title") AS ?field)
+  } UNION {
+    ?film wdt:P577 ?value.
+    BIND("year" AS ?field)
+  } UNION {
+    ?film p:P2047 ?statement.
+    ?statement a wikibase:BestRank; psv:P2047 ?quantity.
+    ?quantity wikibase:quantityAmount ?value; wikibase:quantityUnit ?unit.
+    BIND("minutes" AS ?field)
+  } UNION {
+    VALUES (?property ?field) {
+      (wdt:P136 "genres") (wdt:P495 "countries") (wdt:P364 "languages")
+    }
+    ?film ?property ?value.
+    OPTIONAL { ?value rdfs:label ?label. FILTER(LANG(?label) = "ru") }
+  } UNION {
+    ?film wdt:P31 ?value.
+    FILTER(?value IN (wd:Q202866, wd:Q20650540))
+    BIND("genres" AS ?field)
+  } UNION {
+    VALUES ?site { <https://ru.wikipedia.org/> <https://en.wikipedia.org/> }
+    ?value schema:about ?film; schema:isPartOf ?site.
+    BIND("article" AS ?field)
+  }
+}
