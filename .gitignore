@@ -21,3 +21,6 @@ __pycache__/
 /check/
 
 # calls.jsonl и uv.lock НЕ игнорировать: они входят в сдачу
+
+# Сырые ответы Wikidata при сборе каталога
+data/raw/
