@@ -177,11 +177,11 @@ def test_failures_do_not_crash(result, outcome):
 
 def test_call_sends_tagged_catalog_and_query():
     client = Stub(completion(answer("t-1")))
-    kino.pick(client, MODEL, QUERY, FILMS)
+    kino.pick(client, "some-model", QUERY, FILMS)
 
     sent = client.calls[0]
     system, user = (m["content"] for m in sent["messages"])
-    assert sent["model"] == MODEL
+    assert sent["model"] == "some-model"
     assert sent["response_format"] is kino.Choice
     assert f"<каталог>{json.dumps(FILMS, ensure_ascii=False)}</каталог>" in user
     assert f"<запрос>{QUERY}</запрос>" in user
@@ -201,7 +201,52 @@ def test_unknown_model_gets_no_extra_parameters():
     client = Stub(completion(answer("t-1")))
     kino.pick(client, "some-model", QUERY, FILMS)
     assert "reasoning_effort" not in client.calls[0]
+    assert "prompt_cache_options" not in client.calls[0]
     assert "usd" not in rows()[-1]
+
+
+def test_cache_breakpoint_stands_between_catalog_and_query():
+    client = Stub(completion(answer("t-1")))
+    kino.pick(client, "gpt-6-luna", QUERY, FILMS)
+
+    sent = client.calls[0]
+    catalog, query = sent["messages"][1]["content"]
+    assert catalog["text"].startswith("<каталог>")
+    assert catalog["prompt_cache_breakpoint"] == {"mode": "explicit"}
+    assert query["text"] == f"<запрос>{QUERY}</запрос>"
+    assert "prompt_cache_breakpoint" not in query
+    assert sent["prompt_cache_options"] == {"mode": "explicit"}
+
+
+def test_model_without_breakpoints_gets_plain_text():
+    client = Stub(completion(answer("t-1")))
+    kino.pick(client, "gpt-5.4-nano", QUERY, FILMS)
+
+    assert isinstance(client.calls[0]["messages"][1]["content"], str)
+    assert "prompt_cache_options" not in client.calls[0]
+
+
+# ---------- цена ----------
+
+@pytest.mark.parametrize(
+    "details, tokens",
+    [
+        (None, (1000, 0, 0)),
+        ({"cached_tokens": 0, "cache_write_tokens": 900}, (100, 900, 0)),
+        ({"cached_tokens": 900, "cache_write_tokens": 0}, (100, 0, 900)),
+    ],
+    ids=["no_details", "cache_write", "cache_read"],
+)
+def test_price_depends_on_cache(details, tokens):
+    usage = CompletionUsage.model_validate({
+        "prompt_tokens": 1000, "completion_tokens": 100, "total_tokens": 1100,
+        "prompt_tokens_details": details,
+    })
+    price = kino.MODELS["gpt-6-luna"].price
+    plain, written, read = tokens
+    expected = (plain * price.input + written * price.cache_write
+                + read * price.cached + 100 * price.output) / 1e6
+    assert kino.cost("gpt-6-luna", usage) == pytest.approx(expected)
 
 
 # ---------- журнал ----------
@@ -217,7 +262,7 @@ def test_journal_row_has_request_usage_and_price():
     assert "t-5" in first["request"]
     assert FILMS[0]["description"] not in first["request"]
     assert first["usage"]["prompt_tokens"] == 1000
-    price_in, price_out = kino.MODELS[MODEL].price
-    assert first["usd"] == pytest.approx((1000 * price_in + 100 * price_out) / 1e6)
+    price = kino.MODELS[MODEL].price
+    assert first["usd"] == pytest.approx((1000 * price.input + 100 * price.output) / 1e6)
     assert first["request_id"] != second["request_id"]
     assert {"time", "seconds"} <= set(first)

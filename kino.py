@@ -24,14 +24,27 @@ TIMEOUT = 180  # секунды
 MAX_PICKS = 3
 
 
+class Price(NamedTuple):
+    """Долларов за 1 млн токенов."""
+
+    input: float
+    cache_write: float  # вход, который записывается в кэш
+    cached: float  # вход, прочитанный из кэша
+    output: float
+
+
 class Model(NamedTuple):
     base_url: str | None  # None означает адрес OpenAI по умолчанию
     reasoning_effort: str
-    price: tuple[float, float]  # долларов за 1 млн токенов: вход, выход
+    price: Price
+    cache_breakpoint: bool  # понимает ли явную точку кэширования (GPT-5.6 и новее)
 
 
+# Стандартный тариф: https://developers.openai.com/api/docs/pricing (28.11.2026).
+# У gpt-5.4-nano отдельной цены записи в кэш нет, поэтому она равна цене входа.
 MODELS = {
-    "gpt-6-luna": Model(None, "none", (0.10, 0.50)),
+    "gpt-6-luna": Model(None, "none", Price(0.10, 0.125, 0.01, 0.50), True),
+    "gpt-5.4-nano": Model(None, "none", Price(0.20, 0.20, 0.02, 1.25), False),
 }
 DEFAULT_MODEL = "gpt-6-luna"
 
@@ -68,6 +81,17 @@ class Choice(BaseModel):
     picks: list[Pick]
 
 
+def cost(model, usage):
+    """Цена вызова в долларах: у разных частей входа разные тарифы."""
+    price = MODELS[model].price
+    details = usage.prompt_tokens_details
+    cached = getattr(details, "cached_tokens", None) or 0
+    written = getattr(details, "cache_write_tokens", None) or 0
+    plain = usage.prompt_tokens - cached - written
+    return (plain * price.input + written * price.cache_write + cached * price.cached
+            + usage.completion_tokens * price.output) / 1_000_000
+
+
 def log(model, request, outcome, started, usage=None, rejected=None):
     """Дописывает в журнал одну строку об одном вызове модели."""
     row = {
@@ -81,26 +105,33 @@ def log(model, request, outcome, started, usage=None, rejected=None):
     if usage:
         row["usage"] = usage.model_dump()
         if model in MODELS:
-            price_in, price_out = MODELS[model].price
-            row["usd"] = (usage.prompt_tokens * price_in
-                          + usage.completion_tokens * price_out) / 1_000_000
+            row["usd"] = cost(model, usage)
     if rejected:
         row["rejected"] = rejected
     with JOURNAL.open("a", encoding="utf-8") as file:
         file.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
-def ask(client, model, data):
+def ask(client, model, catalog, query):
     """Один вызов модели. Возвращает (исход, разобранный ответ, usage, сообщение)."""
     extra = {}
+    content = f"{catalog}\n{query}"
     if model in MODELS:
         extra["reasoning_effort"] = MODELS[model].reasoning_effort
+        if MODELS[model].cache_breakpoint:
+            # Кэшируется всё до точки: инструкция и каталог. Запрос стоит после неё.
+            content = [
+                {"type": "text", "text": catalog,
+                 "prompt_cache_breakpoint": {"mode": "explicit"}},
+                {"type": "text", "text": query},
+            ]
+            extra["prompt_cache_options"] = {"mode": "explicit"}
     try:
         completion = client.chat.completions.parse(
             model=model,
             messages=[
                 {"role": "system", "content": INSTRUCTIONS},
-                {"role": "user", "content": data},
+                {"role": "user", "content": content},
             ],
             response_format=Choice,
             max_completion_tokens=LIMIT,
@@ -157,12 +188,12 @@ def pick(client, model, query, films):
     """Подбирает фильмы из films. Возвращает (исход, список показанных id)."""
     by_id = {str(film["id"]): film for film in films}
     tagged = f"<запрос>{query}</запрос>"
-    data = f"<каталог>{json.dumps(films, ensure_ascii=False)}</каталог>\n{tagged}"
+    catalog = f"<каталог>{json.dumps(films, ensure_ascii=False)}</каталог>"
     # В журнал вместо всего каталога идут только id.
     request = f"{tagged}\n<каталог>{json.dumps(list(by_id), ensure_ascii=False)}</каталог>"
 
     started = time.monotonic()
-    outcome, choice, usage, note = ask(client, model, data)
+    outcome, choice, usage, note = ask(client, model, catalog, tagged)
     rejected = []
     if outcome == "parsed":
         outcome, rejected, note = check(choice, by_id)
