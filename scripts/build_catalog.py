@@ -13,6 +13,7 @@ CACHE = DATA / "raw" / "catalog.json"
 ENDPOINT = "https://query.wikidata.org/sparql"
 WIKIDATA = "https://www.wikidata.org/wiki/"
 MINUTE = "Q7727"
+LANGUAGE_VARIANTS = {"американский вариант английского языка": "английский"}
 
 # Map Wikidata genres and subgenres to the vocabulary used by the filters.
 # Narrow tags with no direct equivalent in this vocabulary are omitted.
@@ -149,7 +150,10 @@ def build_film(seed, film_id, fields, fallback):
             for genre in GENRES.get(entity_id(row["value"]["value"]), ())
         }),
         "countries": sorted(russian_labels(fields["countries"], "страны")),
-        "languages": sorted(label.removesuffix(" язык").lower() for label in language_labels),
+        "languages": sorted({
+            LANGUAGE_VARIANTS.get(label, label.removesuffix(" язык").lower())
+            for label in language_labels
+        }),
         "description": seed["description"],
         "source": WIKIDATA + seed["qid"],
     }
