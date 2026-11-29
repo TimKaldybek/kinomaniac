@@ -1,0 +1,442 @@
+[
+  {
+    "group": "kz",
+    "model": "gpt-6-luna",
+    "film_id": "kz-01",
+    "title": "Рэкетир",
+    "outcome": "ok",
+    "error": null,
+    "catalog": {
+      "year": 2007,
+      "minutes": 80
+    },
+    "answer": {
+      "year": 2007,
+      "minutes": 80
+    },
+    "verdict": {
+      "year": "match",
+      "minutes": "match"
+    },
+    "seconds": 2.3,
+    "usd": 2.15e-05
+  },
+  {
+    "group": "kz",
+    "model": "gpt-6-luna",
+    "film_id": "kz-02",
+    "title": "Шал",
+    "outcome": "ok",
+    "error": null,
+    "catalog": {
+      "year": 2012,
+      "minutes": 102
+    },
+    "answer": {
+      "year": 2012,
+      "minutes": 102
+    },
+    "verdict": {
+      "year": "match",
+      "minutes": "match"
+    },
+    "seconds": 1.1,
+    "usd": 2.13e-05
+  },
+  {
+    "group": "kz",
+    "model": "gpt-6-luna",
+    "film_id": "kz-03",
+    "title": "Жаужүрек мың бала",
+    "outcome": "ok",
+    "error": null,
+    "catalog": {
+      "year": 2011,
+      "minutes": 132
+    },
+    "answer": {
+      "year": 2012,
+      "minutes": 133
+    },
+    "verdict": {
+      "year": "differ",
+      "minutes": "differ"
+    },
+    "seconds": 1.2,
+    "usd": 2.18e-05
+  },
+  {
+    "group": "kz",
+    "model": "gpt-6-luna",
+    "film_id": "kz-04",
+    "title": "Қазақша бизнес",
+    "outcome": "ok",
+    "error": null,
+    "catalog": {
+      "year": 2016,
+      "minutes": 90
+    },
+    "answer": {
+      "year": 2016,
+      "minutes": 90
+    },
+    "verdict": {
+      "year": "match",
+      "minutes": "match"
+    },
+    "seconds": 1.0,
+    "usd": 2.15e-05
+  },
+  {
+    "group": "kz",
+    "model": "gpt-6-luna",
+    "film_id": "kz-08",
+    "title": "Әкім",
+    "outcome": "ok",
+    "error": null,
+    "catalog": {
+      "year": 2019,
+      "minutes": 110
+    },
+    "answer": {
+      "year": 2024,
+      "minutes": null
+    },
+    "verdict": {
+      "year": "differ",
+      "minutes": "unknown"
+    },
+    "seconds": 1.0,
+    "usd": 2.13e-05
+  },
+  {
+    "group": "other",
+    "model": "gpt-6-luna",
+    "film_id": "f-001",
+    "title": "Интерстеллар",
+    "outcome": "ok",
+    "error": null,
+    "catalog": {
+      "year": 2014,
+      "minutes": 169
+    },
+    "answer": {
+      "year": 2014,
+      "minutes": 169
+    },
+    "verdict": {
+      "year": "match",
+      "minutes": "match"
+    },
+    "seconds": 0.8,
+    "usd": 2.1899999999999997e-05
+  },
+  {
+    "group": "other",
+    "model": "gpt-6-luna",
+    "film_id": "f-003",
+    "title": "Матрица",
+    "outcome": "ok",
+    "error": null,
+    "catalog": {
+      "year": 1999,
+      "minutes": 136
+    },
+    "answer": {
+      "year": 1999,
+      "minutes": 136
+    },
+    "verdict": {
+      "year": "match",
+      "minutes": "match"
+    },
+    "seconds": 1.2,
+    "usd": 2.16e-05
+  },
+  {
+    "group": "other",
+    "model": "gpt-6-luna",
+    "film_id": "f-009",
+    "title": "Назад в будущее",
+    "outcome": "ok",
+    "error": null,
+    "catalog": {
+      "year": 1985,
+      "minutes": 115
+    },
+    "answer": {
+      "year": 1985,
+      "minutes": 116
+    },
+    "verdict": {
+      "year": "match",
+      "minutes": "differ"
+    },
+    "seconds": 1.1,
+    "usd": 2.15e-05
+  },
+  {
+    "group": "other",
+    "model": "gpt-6-luna",
+    "film_id": "f-018",
+    "title": "Жизнь прекрасна",
+    "outcome": "ok",
+    "error": null,
+    "catalog": {
+      "year": 1997,
+      "minutes": 116
+    },
+    "answer": {
+      "year": 1997,
+      "minutes": 116
+    },
+    "verdict": {
+      "year": "match",
+      "minutes": "match"
+    },
+    "seconds": 0.9,
+    "usd": 2.16e-05
+  },
+  {
+    "group": "other",
+    "model": "gpt-6-luna",
+    "film_id": "f-038",
+    "title": "Паразиты",
+    "outcome": "ok",
+    "error": null,
+    "catalog": {
+      "year": 2019,
+      "minutes": 132
+    },
+    "answer": {
+      "year": 2019,
+      "minutes": 132
+    },
+    "verdict": {
+      "year": "match",
+      "minutes": "match"
+    },
+    "seconds": 0.9,
+    "usd": 2.16e-05
+  },
+  {
+    "group": "kz",
+    "model": "gpt-5.4-nano",
+    "film_id": "kz-01",
+    "title": "Рэкетир",
+    "outcome": "ok",
+    "error": null,
+    "catalog": {
+      "year": 2007,
+      "minutes": 80
+    },
+    "answer": {
+      "year": null,
+      "minutes": null
+    },
+    "verdict": {
+      "year": "unknown",
+      "minutes": "unknown"
+    },
+    "seconds": 0.8,
+    "usd": 4.575e-05
+  },
+  {
+    "group": "kz",
+    "model": "gpt-5.4-nano",
+    "film_id": "kz-02",
+    "title": "Шал",
+    "outcome": "ok",
+    "error": null,
+    "catalog": {
+      "year": 2012,
+      "minutes": 102
+    },
+    "answer": {
+      "year": null,
+      "minutes": null
+    },
+    "verdict": {
+      "year": "unknown",
+      "minutes": "unknown"
+    },
+    "seconds": 0.6,
+    "usd": 4.5350000000000005e-05
+  },
+  {
+    "group": "kz",
+    "model": "gpt-5.4-nano",
+    "film_id": "kz-03",
+    "title": "Жаужүрек мың бала",
+    "outcome": "ok",
+    "error": null,
+    "catalog": {
+      "year": 2011,
+      "minutes": 132
+    },
+    "answer": {
+      "year": 2017,
+      "minutes": 130
+    },
+    "verdict": {
+      "year": "differ",
+      "minutes": "differ"
+    },
+    "seconds": 0.7,
+    "usd": 4.76e-05
+  },
+  {
+    "group": "kz",
+    "model": "gpt-5.4-nano",
+    "film_id": "kz-04",
+    "title": "Қазақша бизнес",
+    "outcome": "ok",
+    "error": null,
+    "catalog": {
+      "year": 2016,
+      "minutes": 90
+    },
+    "answer": {
+      "year": null,
+      "minutes": null
+    },
+    "verdict": {
+      "year": "unknown",
+      "minutes": "unknown"
+    },
+    "seconds": 0.7,
+    "usd": 4.575e-05
+  },
+  {
+    "group": "kz",
+    "model": "gpt-5.4-nano",
+    "film_id": "kz-08",
+    "title": "Әкім",
+    "outcome": "ok",
+    "error": null,
+    "catalog": {
+      "year": 2019,
+      "minutes": 110
+    },
+    "answer": {
+      "year": null,
+      "minutes": null
+    },
+    "verdict": {
+      "year": "unknown",
+      "minutes": "unknown"
+    },
+    "seconds": 0.6,
+    "usd": 4.5350000000000005e-05
+  },
+  {
+    "group": "other",
+    "model": "gpt-5.4-nano",
+    "film_id": "f-001",
+    "title": "Интерстеллар",
+    "outcome": "ok",
+    "error": null,
+    "catalog": {
+      "year": 2014,
+      "minutes": 169
+    },
+    "answer": {
+      "year": 2014,
+      "minutes": 169
+    },
+    "verdict": {
+      "year": "match",
+      "minutes": "match"
+    },
+    "seconds": 0.6,
+    "usd": 4.7799999999999996e-05
+  },
+  {
+    "group": "other",
+    "model": "gpt-5.4-nano",
+    "film_id": "f-003",
+    "title": "Матрица",
+    "outcome": "ok",
+    "error": null,
+    "catalog": {
+      "year": 1999,
+      "minutes": 136
+    },
+    "answer": {
+      "year": null,
+      "minutes": null
+    },
+    "verdict": {
+      "year": "unknown",
+      "minutes": "unknown"
+    },
+    "seconds": 0.7,
+    "usd": 4.5950000000000006e-05
+  },
+  {
+    "group": "other",
+    "model": "gpt-5.4-nano",
+    "film_id": "f-009",
+    "title": "Назад в будущее",
+    "outcome": "ok",
+    "error": null,
+    "catalog": {
+      "year": 1985,
+      "minutes": 115
+    },
+    "answer": {
+      "year": 1985,
+      "minutes": 116
+    },
+    "verdict": {
+      "year": "match",
+      "minutes": "differ"
+    },
+    "seconds": 0.6,
+    "usd": 4.7e-05
+  },
+  {
+    "group": "other",
+    "model": "gpt-5.4-nano",
+    "film_id": "f-018",
+    "title": "Жизнь прекрасна",
+    "outcome": "ok",
+    "error": null,
+    "catalog": {
+      "year": 1997,
+      "minutes": 116
+    },
+    "answer": {
+      "year": 1997,
+      "minutes": 116
+    },
+    "verdict": {
+      "year": "match",
+      "minutes": "match"
+    },
+    "seconds": 1.0,
+    "usd": 4.72e-05
+  },
+  {
+    "group": "other",
+    "model": "gpt-5.4-nano",
+    "film_id": "f-038",
+    "title": "Паразиты",
+    "outcome": "ok",
+    "error": null,
+    "catalog": {
+      "year": 2019,
+      "minutes": 132
+    },
+    "answer": {
+      "year": 2019,
+      "minutes": 132
+    },
+    "verdict": {
+      "year": "match",
+      "minutes": "match"
+    },
+    "seconds": 0.7,
+    "usd": 4.72e-05
+  }
+]
