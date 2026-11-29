@@ -320,6 +320,14 @@ def pick(client, model, query, films):
     return outcome, [by_id[item.film_id]["id"] for item in choice.picks]
 
 
+def make_client(model):
+    """Клиент OpenAI для модели из таблицы. Без ключа программа завершается с подсказкой."""
+    try:
+        return OpenAI(base_url=MODELS[model].base_url, timeout=TIMEOUT)
+    except openai.OpenAIError:
+        sys.exit("Не задан OPENAI_API_KEY: скопируйте .env.example в .env и впишите ключ.")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Подбор фильма из каталога")
     parser.add_argument("query", help="что хочется посмотреть")
@@ -330,11 +338,7 @@ def main():
 
     load_dotenv(ROOT / ".env")
     films = json.loads((ROOT / "films.json").read_text(encoding="utf-8"))
-    try:
-        client = OpenAI(base_url=MODELS[args.model].base_url, timeout=TIMEOUT)
-    except openai.OpenAIError:
-        sys.exit("Не задан OPENAI_API_KEY: скопируйте .env.example в .env и впишите ключ.")
-    outcome, _ = pick(client, args.model, args.query, films)
+    outcome, _ = pick(make_client(args.model), args.model, args.query, films)
     if outcome not in ("ok", "no_match"):
         sys.exit(1)
 
